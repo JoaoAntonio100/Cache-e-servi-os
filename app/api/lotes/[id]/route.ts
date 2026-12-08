@@ -1,6 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { falecidos, lotes as lotesTable, quadras } from "@/db/schema";
+import { invalidateCache } from "@/lib/cache";
 import {
   exigirPerfil,
   PERFIS_DE_ESCRITA,
@@ -96,6 +97,8 @@ export async function PUT(
         numero: lotesTable.numero,
       });
 
+    await invalidateCache("quadras", "falecidos");
+
     return Response.json(atualizado);
   } catch (error) {
     return toErroResponse(error);
@@ -154,6 +157,8 @@ const removidos = await db.transaction(async (tx) => {
 
       return { falecidosRemovidos: vinculados.length };
     });
+
+    await invalidateCache("quadras", "falecidos");
 
     return Response.json({
       mensagem: `Lote ${lote.numero} removido com sucesso.`,

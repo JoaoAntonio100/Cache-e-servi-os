@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { lotes as lotesTable, quadras } from "@/db/schema";
+import { invalidateCache } from "@/lib/cache";
 import {
   exigirPerfil,
   PERFIS_DE_ESCRITA,
@@ -86,6 +87,8 @@ export async function POST(request: Request) {
         quadraId: lotesTable.quadraId,
         numero: lotesTable.numero,
       });
+
+    await invalidateCache("quadras");
 
     return Response.json(lote, { status: 201 });
   } catch (error) {

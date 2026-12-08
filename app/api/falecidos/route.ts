@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { falecidos, lotes as lotesTable, quadras } from "@/db/schema";
+import { getCached, invalidateCache } from "@/lib/cache";
 import {
   exigirPerfil,
   PERFIS_DE_ESCRITA,
@@ -37,12 +38,17 @@ export async function GET(request: NextRequest) {
       return Response.json({ erro: "Identificador de quadra inválido." }, { status: 400 });
     }
 
-    const memoriais = await listarFalecidos({
-      loteId: loteId ?? undefined,
-      quadraId: quadraId ?? undefined,
+    const chave = `${loteId ?? "todos"}:${quadraId ?? "todas"}`;
+    const memoriais = await getCached("falecidos", chave, async () => {
+      const resultado = await listarFalecidos({
+        loteId: loteId ?? undefined,
+        quadraId: quadraId ?? undefined,
+      });
+
+      return resultado.map(toFalecidoDTO);
     });
 
-    return Response.json(memoriais.map(toFalecidoDTO));
+    return Response.json(memoriais);
   } catch (error) {
     return toErroResponse(error);
   }
@@ -165,6 +171,8 @@ export async function POST(request: Request) {
       .innerJoin(quadras, eq(lotesTable.quadraId, quadras.id))
       .where(eq(falecidos.id, criado.id))
       .limit(1);
+
+    await invalidateCache("falecidos");
 
     return Response.json(toFalecidoDTO(completo[0]), { status: 201 });
   } catch (error) {

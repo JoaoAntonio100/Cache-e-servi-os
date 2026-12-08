@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Redis
+
+O Redis armazena em cache as listagens de `quadras` e `falecidos` por 60 segundos. As gravações relacionadas invalidam as chaves correspondentes. Se o Redis estiver indisponível, a API continua consultando o banco de dados e registra o erro no log.
+
+Configure o arquivo `.env` com as variáveis do projeto (copie `.env.example` e preencha as credenciais) e inicie a API e o Redis:
+
+```bash
+docker compose up --build
+```
+
+A API ficará disponível em `http://localhost:3000` e o Redis em `localhost:6379`. O volume `redis_data` mantém os dados do Redis entre reinicializações. Para executar a API fora do Docker, use `REDIS_URL=redis://localhost:6379`.
+
 ## Getting Started
 
 First, run the development server:

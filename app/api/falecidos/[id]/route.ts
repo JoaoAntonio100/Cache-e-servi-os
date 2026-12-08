@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { falecidos } from "@/db/schema";
+import { invalidateCache } from "@/lib/cache";
 import {
   exigirPerfil,
   PERFIS_DE_ESCRITA,
@@ -175,6 +176,8 @@ export async function PUT(
       await db.update(falecidos).set(valores).where(eq(falecidos.id, id));
     }
 
+    await invalidateCache("falecidos");
+
     // So remove o arquivo antigo depois que a troca deu certo
     if (imagemSubstituida) {
       await removerUpload(atual.imagemUrl);
@@ -206,6 +209,7 @@ export async function DELETE(
     }
 
     await db.delete(falecidos).where(eq(falecidos.id, id));
+    await invalidateCache("falecidos");
 
     const galeria = Array.isArray(memorial.galeria)
       ? (memorial.galeria as unknown[]).filter(

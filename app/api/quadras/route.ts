@@ -1,6 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { lotes as lotesTable, quadras } from "@/db/schema";
+import { getCached, invalidateCache } from "@/lib/cache";
 import {
   exigirPerfil,
   PERFIS_DE_ESCRITA,
@@ -11,17 +12,19 @@ import { normalizarQuadra } from "@/lib/validacao";
 
 export async function GET() {
   try {
-    const resultado = await db
-      .select({
-        id: quadras.id,
-        nome: quadras.nome,
-        totalLotes: sql<number>`(
-          select count(*)::int from ${lotesTable}
-          where ${lotesTable.quadraId} = ${quadras.id}
-        )`,
-      })
-      .from(quadras)
-      .orderBy(asc(quadras.nome));
+    const resultado = await getCached("quadras", "todos", () =>
+      db
+        .select({
+          id: quadras.id,
+          nome: quadras.nome,
+          totalLotes: sql<number>`(
+            select count(*)::int from ${lotesTable}
+            where ${lotesTable.quadraId} = ${quadras.id}
+          )`,
+        })
+        .from(quadras)
+        .orderBy(asc(quadras.nome)),
+    );
 
     return Response.json(resultado);
   } catch (error) {
@@ -51,6 +54,8 @@ export async function POST(request: Request) {
       .insert(quadras)
       .values({ nome })
       .returning({ id: quadras.id, nome: quadras.nome });
+
+    await invalidateCache("quadras", "falecidos");
 
     return Response.json(quadra, { status: 201 });
   } catch (error) {

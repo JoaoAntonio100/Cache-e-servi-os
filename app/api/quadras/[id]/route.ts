@@ -1,6 +1,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { falecidos, lotes as lotesTable, quadras } from "@/db/schema";
+import { invalidateCache } from "@/lib/cache";
 import {
   exigirPerfil,
   PERFIS_DE_ESCRITA,
@@ -77,6 +78,8 @@ export async function PUT(
       .where(eq(quadras.id, id))
       .returning({ id: quadras.id, nome: quadras.nome });
 
+    await invalidateCache("quadras", "falecidos");
+
     return Response.json(quadra);
   } catch (error) {
     return toErroResponse(error);
@@ -142,6 +145,8 @@ const idsLotes = lotesDaQuadra.map((lote) => lote.id);
         lotesRemovidos: idsLotes.length,
       };
     });
+
+    await invalidateCache("quadras", "falecidos");
 
     return Response.json({
       mensagem: `Quadra ${quadra.nome} removida com sucesso.`,
